@@ -36,16 +36,14 @@ ENV LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
 # Força o pyproj a usar a versão correta do PROJ
 ENV PROJ_DIR=/usr/local
 
-#COPY src/monitoring-cron /etc/cron.d/monitoring-cron
-#RUN chmod 0644 /etc/cron.d/monitoring-cron
-#RUN crontab /etc/cron.d/monitoring-cron
-#RUN touch /var/log/cron.log
-#RUN service cron start
+COPY src/monitoring-cron /etc/cron.d/monitoring-cron
+RUN chmod 0644 /etc/cron.d/monitoring-cron
 
 COPY src/wait-for-databases.sh /usr/bin/wait-for-databases
 RUN chmod +x /usr/bin/wait-for-databases
 RUN chmod +x /usr/src/my_geonode_443/tasks.py \
-    && chmod +x /usr/src/my_geonode_443/entrypoint.sh
+    && chmod +x /usr/src/my_geonode_443/entrypoint.sh \
+    && chmod +x /usr/src/my_geonode_443/manage.sh
 
 COPY src/celery.sh /usr/bin/celery-commands
 RUN chmod +x /usr/bin/celery-commands

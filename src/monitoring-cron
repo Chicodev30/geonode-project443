@@ -1,3 +1,8 @@
-# */1 * * * * /usr/src/my_geonode_443/manage.sh collect_metrics -n -t xml >> /var/log/cron.log 2>&1
-# 0 * * * * /usr/src/my_geonode_443/manage.sh dispatch_metrics >> /var/log/cron.log 2>&1
-# An empty line is required at the end of this file for a valid cron file.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+HOME=/root
+
+# Collect GeoNode monitoring metrics every 5 minutes.
+# Logs are redirected to the container stdout/stderr.
+*/5 * * * * root /usr/src/my_geonode_443/manage.sh collect_metrics local-geonode -t xml >> /proc/1/fd/1 2>> /proc/1/fd/2
+

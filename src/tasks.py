@@ -89,7 +89,7 @@ def update(ctx):
         "media_root": os.environ.get("MEDIA_ROOT", "/mnt/volumes/statics/uploaded/"),
         "geoip_path": os.environ.get("GEOIP_PATH", "/mnt/volumes/statics/geoip.db"),
         "monitoring": os.environ.get("MONITORING_ENABLED", False),
-        "monitoring_host_name": os.environ.get("MONITORING_HOST_NAME", "geonode"),
+        "monitoring_host_name": os.environ.get("MONITORING_HOST_NAME", "localhost"),
         "monitoring_service_name": os.environ.get(
             "MONITORING_SERVICE_NAME", "local-geonode"
         ),
@@ -414,14 +414,45 @@ def monitoringfixture(ctx):
         print("*******************monitoring fixture********************************")
         ctx.run("rm -rf /tmp/default_monitoring_apps_docker.json", pty=True)
         _prepare_monitoring_fixture()
+
+        metric_fixture_override = os.environ.get("MONITORING_METRIC_FIXTURE_PATH") or os.environ.get(
+            "MONITORING_METRIC_FIXTURE"
+        )
+        notifications_fixture_override = os.environ.get(
+            "MONITORING_NOTIFICATIONS_FIXTURE_PATH"
+        ) or os.environ.get("MONITORING_NOTIFICATIONS_FIXTURE")
+
+        metric_candidates = [
+            metric_fixture_override,
+            "/usr/src/my_geonode_443/fixtures/metric_data.json",
+            "/usr/src/my_geonode_443/metric_data.json",
+            "metric_data.json",
+            "/usr/src/geonode/geonode/monitoring/fixtures/metric_data.json",
+            "geonode/monitoring/fixtures/metric_data.json",
+        ]
+        notifications_candidates = [
+            notifications_fixture_override,
+            "/usr/src/my_geonode_443/fixtures/notifications.json",
+            "/usr/src/my_geonode_443/notifications.json",
+            "notifications.json",
+            "/usr/src/geonode/geonode/monitoring/fixtures/notifications.json",
+            "geonode/monitoring/fixtures/notifications.json",
+        ]
+
+        metric_fixture = next(
+            (c for c in metric_candidates if c and os.path.exists(c)), "metric_data.json"
+        )
+        notifications_fixture = next(
+            (c for c in notifications_candidates if c and os.path.exists(c)), "notifications.json"
+        )
         try:
             ctx.run(
-                f"django-admin loaddata metric_data.json \
+                f"django-admin loaddata {metric_fixture} \
     --settings={_localsettings()}",
                 pty=True,
             )
             ctx.run(
-                f"django-admin loaddata notifications.json \
+                f"django-admin loaddata {notifications_fixture} \
     --settings={_localsettings()}",
                 pty=True,
             )
