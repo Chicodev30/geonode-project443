@@ -17,6 +17,13 @@ invoke () {
 # Start cron service
 service cron restart
 
+is_true() {
+    case "$1" in
+        true|True|TRUE|1|yes|YES|y|Y) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 echo $"\n\n\n"
 echo "-----------------------------------------------------"
 echo "STARTING DJANGO ENTRYPOINT $(date)"
@@ -51,6 +58,41 @@ else
 
     invoke migrations
     invoke prepare
+
+	# Ensure monitoring fixtures exist when MONITORING_ENABLED=True.
+	# If GeoNode was initialized with monitoring disabled, Host/Service rows might be missing;
+	# in that case MonitoringMiddleware won't record RequestEvents and dashboard metrics stay N/A.
+	if is_true "${MONITORING_ENABLED}"; then
+		echo "Checking monitoring Host/Service fixtures..."
+		python - <<'PY'
+import os
+
+try:
+    import django
+    django.setup()
+    from geonode.monitoring.models import Host, Service
+
+    host_name = os.environ.get("MONITORING_HOST_NAME") or "localhost"
+    service_name = os.environ.get("MONITORING_SERVICE_NAME") or "geonode"
+
+    host_ok = Host.objects.filter(name=host_name).exists()
+    service_ok = Service.objects.filter(name=service_name).exists()
+
+    raise SystemExit(0 if (host_ok and service_ok) else 1)
+except SystemExit:
+    raise
+except Exception as e:
+    # If something goes wrong, do not block startup.
+    print(f"WARNING: monitoring fixture check failed: {e}")
+    raise SystemExit(0)
+PY
+		if [ $? -ne 0 ]; then
+			echo "Monitoring fixtures missing; running monitoringfixture..."
+			invoke monitoringfixture
+		else
+			echo "Monitoring fixtures OK."
+		fi
+	fi
 
     if [ ${FORCE_REINIT} = "true" ]  || [ ${FORCE_REINIT} = "True" ] || [ ! -e "/mnt/volumes/statics/geonode_init.lock" ]; then
         invoke fixtures
